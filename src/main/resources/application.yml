@@ -1,0 +1,75 @@
+# ============================================================
+# final exam homework —— 后端配置（骨架阶段）
+# 约定：所有可变项一律使用 ${ENV_VAR:default} 占位，禁止硬编码真实密钥。
+# ============================================================
+
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: "${DB_URL:jdbc:mysql://localhost:3306/final_exam?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}"
+    # 优先 DB_USERNAME/DB_PASSWORD，未设置时回退到 MYSQL_USER/MYSQL_PASSWORD（Docker .env 中已有的键）
+    username: ${DB_USERNAME:${MYSQL_USER:finalexam}}
+    password: ${DB_PASSWORD:${MYSQL_PASSWORD:}}
+    hikari:
+      # -1 表示启动时不强校验数据库连接：MySQL 未启动时应用仍可启动，/api/health 可访问
+      initialization-fail-timeout: -1
+      maximum-pool-size: 10
+      minimum-idle: 1
+      connection-timeout: 5000
+  servlet:
+    multipart:
+      max-file-size: ${UPLOAD_MAX_FILE_SIZE:10MB}
+      max-request-size: ${UPLOAD_MAX_REQUEST_SIZE:20MB}
+  jackson:
+    time-zone: Asia/Shanghai
+    # data 为 null 时仍输出 data 字段，保证前端统一解包结构稳定
+    default-property-inclusion: always
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    # 开发期打印 SQL；生产可改为 org.apache.ibatis.logging.nologging.NoLoggingImpl
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      id-type: auto
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  cors:
+    # 允许跨域的前端来源（逗号分隔）
+    # TODO: 后端域名确定后，如前端有新增来源请补入（当前含本地开发地址与生产前端域名）
+    allowed-origins: "${CORS_ALLOWED_ORIGINS:http://localhost:5173,https://20261020.xyz}"
+
+turnstile:
+  # 为空时视为未配置，TurnstileService#isConfigured() 返回 false，不发起任何网络请求
+  secret-key: ${TURNSTILE_SECRET_KEY:}
+  verify-url: ${TURNSTILE_VERIFY_URL:https://challenges.cloudflare.com/turnstile/v0/siteverify}
+  # 总开关，默认 true；实际生效还要求 secret-key 非空
+  enabled: ${TURNSTILE_ENABLED:true}
+
+r2:
+  # 以下三项凭证（endpoint / access-key-id / secret-access-key）均非空时才会创建 S3Client
+  endpoint: ${R2_ENDPOINT:}
+  access-key-id: ${R2_ACCESS_KEY_ID:}
+  secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+  bucket: ${R2_BUCKET:}
+  public-base-url: ${R2_PUBLIC_BASE_URL:}
+
+logging:
+  level:
+    com.example.api: ${LOG_LEVEL:INFO}

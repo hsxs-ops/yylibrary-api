@@ -1,0 +1,46 @@
+-- ============================================================
+-- schema.sql —— 数据库结构脚本（骨架阶段：仅注释占位模板）
+-- ============================================================
+-- 说明：
+--   1. 本阶段只搭建前后端骨架，原创业务表尚未确定，因此本文件不包含任何真实建表语句，
+--      仅保留设计约定与示例骨架，避免误建课堂案例表。
+--   2. 字符集要求：库、表、连接统一使用 utf8mb4（排序规则建议 utf8mb4_unicode_ci）。
+--   3. 设计硬性要求（业务表确定后必须满足）：
+--        - 至少 2 张业务表；
+--        - 至少 1 组外键 / 关联关系（如 主表.id ← 子表.主表_id，并建立索引）；
+--        - 业务必须原创，不得照搬课堂案例；
+--        - 每张表需有主键、注释（COMMENT）、以及必要的唯一索引与普通索引。
+--   4. 执行顺序：先执行本文件，再执行 data.sql；详见 sql/README.md。
+--   5. Docker 部署时 MySQL 容器会依据 MYSQL_DATABASE 自动创建 final_exam 库，
+--      手工建库可参考下方注释语句。
+-- ============================================================
+
+-- 手工建库示例（Docker 部署时由 MYSQL_DATABASE 自动创建，通常无需执行）：
+-- CREATE DATABASE IF NOT EXISTS final_exam
+--   DEFAULT CHARACTER SET utf8mb4
+--   DEFAULT COLLATE utf8mb4_unicode_ci;
+-- USE final_exam;
+
+-- ------------------------------------------------------------
+-- 示例骨架（仅注释，待业务确定后取消注释并替换为真实设计）
+-- ------------------------------------------------------------
+-- -- 主表示例
+-- CREATE TABLE t_example_parent (
+--   id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+--   name        VARCHAR(100)    NOT NULL                COMMENT '名称',
+--   created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+--   updated_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+--   PRIMARY KEY (id)
+-- ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='示例主表（占位，非真实业务表）';
+--
+-- -- 子表示例（含外键关联主表）
+-- CREATE TABLE t_example_child (
+--   id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+--   parent_id   BIGINT UNSIGNED NOT NULL                COMMENT '所属主表 ID',
+--   title       VARCHAR(200)    NOT NULL                COMMENT '标题',
+--   created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+--   PRIMARY KEY (id),
+--   KEY idx_child_parent_id (parent_id),
+--   CONSTRAINT fk_child_parent FOREIGN KEY (parent_id)
+--     REFERENCES t_example_parent (id) ON DELETE CASCADE ON UPDATE CASCADE
+-- ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='示例子表（占位，非真实业务表）';

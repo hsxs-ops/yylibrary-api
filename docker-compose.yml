@@ -1,0 +1,44 @@
+# final exam homework —— 后端 + MySQL 编排（骨架阶段）
+# 使用方式：cp .env.example .env 并填写真实值，然后 docker compose up -d --build
+# 说明：不写 version 字段（Compose v2 已废弃）；.env 不进仓库，仅存于服务器。
+services:
+  api:
+    build: .
+    container_name: finalexam-api
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      # 仅监听本机回环地址，由宿主机 Caddy 反代对外提供 HTTPS，不直接暴露 8080
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.0
+    container_name: finalexam-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      # 仅本机可访问，便于服务器上手工执行 sql/ 脚本与排障；不对公网暴露
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # 使用 CMD-SHELL 以便在容器内展开 $$MYSQL_ROOT_PASSWORD（CMD 直接执行不会展开变量）
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  mysql-data: {}
