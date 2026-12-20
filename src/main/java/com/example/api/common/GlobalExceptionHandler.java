@@ -15,6 +15,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -36,13 +38,24 @@ public class GlobalExceptionHandler {
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
 	/**
-	 * 业务异常：code 映射 HTTP 状态；无法映射为 4xx/5xx 时回退 400。
+	 * 业务异常：1xxx 业务码返回 HTTP 200；其余 code 映射 HTTP 状态，无法映射为 4xx/5xx 时回退 400。
 	 */
 	@ExceptionHandler(BusinessException.class)
 	public ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex) {
-		HttpStatus status = resolveStatus(ex.getCode());
 		log.warn("Business exception: code={}, message={}", ex.getCode(), ex.getMessage());
+		if (ex.getCode() >= 1000) {
+			return ResponseEntity.ok(ApiResponse.error(ex.getCode(), ex.getMessage()));
+		}
+		HttpStatus status = resolveStatus(ex.getCode());
 		return ResponseEntity.status(status).body(ApiResponse.error(ex.getCode(), ex.getMessage()));
+	}
+
+	/**
+	 * 路径 / 查询参数类型不匹配（如 id、categoryId 非数字）→ 400。
+	 */
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+		return badRequest("参数类型错误: " + ex.getName());
 	}
 
 	/**
@@ -81,6 +94,19 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ApiResponse<Void>> handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
 		log.warn("Unreadable request body: {}", ex.getMessage());
 		return badRequest("请求体格式错误");
+	}
+
+	/**
+	 * Spring 6.1+ 控制器方法参数校验失败（无 @Validated 代理时）→ 400。
+	 */
+	@ExceptionHandler(HandlerMethodValidationException.class)
+	public ResponseEntity<ApiResponse<Void>> handleHandlerMethodValidation(HandlerMethodValidationException ex) {
+		String message = ex.getAllErrors().stream()
+				.findFirst()
+				.map(error -> error.getDefaultMessage())
+				.filter(msg -> msg != null && !msg.isBlank())
+				.orElse(ErrorCode.BAD_REQUEST.getMessage());
+		return badRequest(message);
 	}
 
 	/**

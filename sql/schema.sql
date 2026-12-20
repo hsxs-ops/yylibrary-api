@@ -1,46 +1,92 @@
 -- ============================================================
--- schema.sql —— 数据库结构脚本（骨架阶段：仅注释占位模板）
--- ============================================================
--- 说明：
---   1. 本阶段只搭建前后端骨架，原创业务表尚未确定，因此本文件不包含任何真实建表语句，
---      仅保留设计约定与示例骨架，避免误建课堂案例表。
---   2. 字符集要求：库、表、连接统一使用 utf8mb4（排序规则建议 utf8mb4_unicode_ci）。
---   3. 设计硬性要求（业务表确定后必须满足）：
---        - 至少 2 张业务表；
---        - 至少 1 组外键 / 关联关系（如 主表.id ← 子表.主表_id，并建立索引）；
---        - 业务必须原创，不得照搬课堂案例；
---        - 每张表需有主键、注释（COMMENT）、以及必要的唯一索引与普通索引。
---   4. 执行顺序：先执行本文件，再执行 data.sql；详见 sql/README.md。
---   5. Docker 部署时 MySQL 容器会依据 MYSQL_DATABASE 自动创建 final_exam 库，
---      手工建库可参考下方注释语句。
+-- schema.sql —— 图书馆借阅平台数据库结构脚本
+-- 数据库：final_exam（MySQL 8.0，InnoDB，utf8mb4 / utf8mb4_unicode_ci）
+-- 执行顺序：先执行本文件，再执行 data.sql；详见 sql/README.md
+-- 说明：脚本使用 CREATE TABLE IF NOT EXISTS，可重复执行（不会破坏已有表结构）
 -- ============================================================
 
--- 手工建库示例（Docker 部署时由 MYSQL_DATABASE 自动创建，通常无需执行）：
--- CREATE DATABASE IF NOT EXISTS final_exam
---   DEFAULT CHARACTER SET utf8mb4
---   DEFAULT COLLATE utf8mb4_unicode_ci;
--- USE final_exam;
+SET NAMES utf8mb4;
 
 -- ------------------------------------------------------------
--- 示例骨架（仅注释，待业务确定后取消注释并替换为真实设计）
+-- 1. 用户表 sys_user
 -- ------------------------------------------------------------
--- -- 主表示例
--- CREATE TABLE t_example_parent (
---   id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
---   name        VARCHAR(100)    NOT NULL                COMMENT '名称',
---   created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
---   updated_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
---   PRIMARY KEY (id)
--- ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='示例主表（占位，非真实业务表）';
---
--- -- 子表示例（含外键关联主表）
--- CREATE TABLE t_example_child (
---   id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
---   parent_id   BIGINT UNSIGNED NOT NULL                COMMENT '所属主表 ID',
---   title       VARCHAR(200)    NOT NULL                COMMENT '标题',
---   created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
---   PRIMARY KEY (id),
---   KEY idx_child_parent_id (parent_id),
---   CONSTRAINT fk_child_parent FOREIGN KEY (parent_id)
---     REFERENCES t_example_parent (id) ON DELETE CASCADE ON UPDATE CASCADE
--- ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='示例子表（占位，非真实业务表）';
+CREATE TABLE IF NOT EXISTS sys_user (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  username    VARCHAR(50)     NOT NULL                COMMENT '用户名（登录账号）',
+  password      VARCHAR(100)    NOT NULL                COMMENT '密码（BCrypt 密文）',
+  real_name   VARCHAR(50)     NULL                    COMMENT '真实姓名',
+  phone       VARCHAR(20)     NULL                    COMMENT '手机号',
+  email       VARCHAR(100)    NULL                    COMMENT '邮箱',
+  role        VARCHAR(20)     NOT NULL DEFAULT 'READER' COMMENT '角色：READER 读者 / LIBRARIAN 管理员',
+  status      TINYINT         NOT NULL DEFAULT 1      COMMENT '状态：1 正常 / 0 禁用',
+  create_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  update_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_username (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户表';
+
+-- ------------------------------------------------------------
+-- 2. 图书分类表 book_category
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS book_category (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  name        VARCHAR(50)     NOT NULL                COMMENT '分类名称',
+  sort        INT             NOT NULL DEFAULT 0      COMMENT '排序值（越小越靠前）',
+  remark      VARCHAR(200)    NULL                    COMMENT '备注',
+  create_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='图书分类表';
+
+-- ------------------------------------------------------------
+-- 3. 图书表 book
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS book (
+  id              BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  isbn            VARCHAR(20)     NOT NULL                COMMENT 'ISBN（13 位数字，唯一）',
+  title           VARCHAR(200)    NOT NULL                COMMENT '书名',
+  author          VARCHAR(100)    NULL                    COMMENT '作者',
+  publisher       VARCHAR(100)    NULL                    COMMENT '出版社',
+  publish_date    DATE            NULL                    COMMENT '出版日期',
+  category_id     BIGINT UNSIGNED NOT NULL                COMMENT '分类 ID（book_category.id）',
+  cover_url       VARCHAR(255)    NULL                    COMMENT '封面地址（外链，可为空）',
+  price           DECIMAL(10,2)   NULL                    COMMENT '价格（元）',
+  location        VARCHAR(50)     NULL                    COMMENT '馆藏位置',
+  summary         TEXT            NULL                    COMMENT '内容简介',
+  total_stock     INT             NOT NULL DEFAULT 1      COMMENT '总库存（册）',
+  available_stock INT             NOT NULL DEFAULT 1      COMMENT '可借库存（册）',
+  status          TINYINT         NOT NULL DEFAULT 1      COMMENT '状态：1 上架 / 0 下架',
+  create_time     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  update_time     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_isbn (isbn),
+  KEY idx_title (title),
+  KEY idx_category_id (category_id),
+  CONSTRAINT fk_book_category FOREIGN KEY (category_id) REFERENCES book_category (id)
+    ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='图书表';
+
+-- ------------------------------------------------------------
+-- 4. 借阅记录表 borrow_record
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS borrow_record (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  user_id     BIGINT UNSIGNED NOT NULL                COMMENT '借阅用户 ID（sys_user.id）',
+  book_id     BIGINT UNSIGNED NOT NULL                COMMENT '图书 ID（book.id）',
+  borrow_date DATETIME        NOT NULL                COMMENT '借出时间',
+  due_date    DATETIME        NOT NULL                COMMENT '应还时间',
+  return_date DATETIME        NULL                    COMMENT '归还时间（未归还为空）',
+  status      VARCHAR(20)     NOT NULL DEFAULT 'BORROWED' COMMENT '状态：BORROWED 在借 / RETURNED 已归还（逾期为派生状态，不落库）',
+  renew_count INT             NOT NULL DEFAULT 0      COMMENT '续借次数（最多 1 次）',
+  fine        DECIMAL(10,2)   NOT NULL DEFAULT 0.00   COMMENT '罚金（元，0.5 元/天）',
+  create_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  update_time DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (id),
+  KEY idx_user_status (user_id, status),
+  KEY idx_book_id (book_id),
+  KEY idx_due_date (due_date),
+  CONSTRAINT fk_borrow_user FOREIGN KEY (user_id) REFERENCES sys_user (id)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT fk_borrow_book FOREIGN KEY (book_id) REFERENCES book (id)
+    ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='借阅记录表';
