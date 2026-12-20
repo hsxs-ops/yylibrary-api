@@ -16,6 +16,10 @@ public class LoginDTO {
 	@Size(max = 32, message = "密码长度不能超过 32")
 	private String password;
 
+	/** Cloudflare Turnstile 人机验证 token（单次有效，可选：仅在服务端启用 Turnstile 时校验） */
+	@Size(max = 2048, message = "人机验证令牌过长")
+	private String turnstileToken;
+
 	public String getUsername() {
 		return username;
 	}
@@ -30,6 +34,14 @@ public class LoginDTO {
 
 	public void setPassword(String password) {
 		this.password = password;
+	}
+
+	public String getTurnstileToken() {
+		return turnstileToken;
+	}
+
+	public void setTurnstileToken(String turnstileToken) {
+		this.turnstileToken = turnstileToken;
 	}
 
 }

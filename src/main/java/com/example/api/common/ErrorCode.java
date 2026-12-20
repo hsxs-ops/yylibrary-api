@@ -86,7 +86,10 @@ public enum ErrorCode {
 	READER_NOT_FOUND(1019, "读者不存在"),
 
 	/** 用户名或密码错误 */
-	LOGIN_FAILED(1020, "用户名或密码错误");
+	LOGIN_FAILED(1020, "用户名或密码错误"),
+
+	/** Cloudflare Turnstile 人机验证未通过 */
+	TURNSTILE_FAILED(1021, "人机验证未通过，请重试");
 
 	private final int code;
 

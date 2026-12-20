@@ -17,7 +17,7 @@
 | 数据库驱动 | `com.mysql:mysql-connector-j`（runtime） |
 | 鉴权 | `io.jsonwebtoken:jjwt-api/impl/jackson:0.12.6`（HS256，24h 过期）+ `spring-security-crypto`（仅 BCryptPasswordEncoder），**不引入 `spring-boot-starter-security`** |
 | 对象存储 | AWS SDK v2 BOM `2.61.4` + `software.amazon.awssdk:s3`（兼容 Cloudflare R2，骨架保留） |
-| 人机校验 | Cloudflare Turnstile（`RestClient` 调用 `siteverify`，骨架保留，未强制接入） |
+| 人机校验 | Cloudflare Turnstile（`RestClient` 调用 `siteverify`）；**登录接口已接入**：配置 `TURNSTILE_SECRET_KEY` 后强制校验 `turnstileToken`，失败返回 1021；未配置时跳过 |
 | 构建 | Maven（保留 `mvnw` / `mvnw.cmd` 与 `.mvn/`） |
 | 运行镜像 | `eclipse-temurin:21-jre`（`-Xms64m -Xmx256m -XX:+UseSerialGC`，适配 1.7GB 低内存服务器） |
 
@@ -95,7 +95,7 @@ API/
 | `MYSQL_USER` | `finalexam` | 应用使用的 MySQL 账号 |
 | `MYSQL_PASSWORD` | 空 | 应用账号密码（必填） |
 | `DB_URL` | `jdbc:mysql://db:3306/final_exam?...` | 应用 JDBC 连接串；Docker 内主机名为 `db`；本地运行不设置时默认连 `localhost:3306` |
-| `TURNSTILE_SECRET_KEY` | 空 | Cloudflare Turnstile 服务端密钥；为空表示未启用 |
+| `TURNSTILE_SECRET_KEY` | 空 | Cloudflare Turnstile 服务端密钥；为空表示未启用（登录跳过人机校验）；填写后登录必须携带有效 `turnstileToken`，否则返回 1021 |
 | `R2_ENDPOINT` | 空 | R2 S3 兼容接口地址（`https://<account-id>.r2.cloudflarestorage.com`） |
 | `R2_ACCESS_KEY_ID` | 空 | R2 Access Key ID |
 | `R2_SECRET_ACCESS_KEY` | 空 | R2 Secret Access Key |

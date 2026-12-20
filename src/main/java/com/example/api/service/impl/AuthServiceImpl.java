@@ -10,6 +10,7 @@ import com.example.api.mapper.SysUserMapper;
 import com.example.api.security.JwtUtil;
 import com.example.api.security.LoginUser;
 import com.example.api.service.AuthService;
+import com.example.api.service.TurnstileService;
 import com.example.api.vo.LoginVO;
 import com.example.api.vo.UserVO;
 import org.springframework.dao.DuplicateKeyException;
@@ -28,10 +29,14 @@ public class AuthServiceImpl implements AuthService {
 
 	private final JwtUtil jwtUtil;
 
-	public AuthServiceImpl(SysUserMapper sysUserMapper, PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
+	private final TurnstileService turnstileService;
+
+	public AuthServiceImpl(SysUserMapper sysUserMapper, PasswordEncoder passwordEncoder, JwtUtil jwtUtil,
+			TurnstileService turnstileService) {
 		this.sysUserMapper = sysUserMapper;
 		this.passwordEncoder = passwordEncoder;
 		this.jwtUtil = jwtUtil;
+		this.turnstileService = turnstileService;
 	}
 
 	@Override
@@ -57,7 +62,12 @@ public class AuthServiceImpl implements AuthService {
 	}
 
 	@Override
-	public LoginVO login(LoginDTO dto) {
+	public LoginVO login(LoginDTO dto, String remoteIp) {
+		// Cloudflare Turnstile 人机校验：仅在服务端配置了 secretKey 且未关闭时强制生效；
+		// 在账号密码校验之前执行，避免绕过人机验证进行暴力尝试。
+		if (turnstileService.isConfigured() && !turnstileService.verify(dto.getTurnstileToken(), remoteIp)) {
+			throw new BusinessException(ErrorCode.TURNSTILE_FAILED);
+		}
 		SysUser user = sysUserMapper.selectByUsername(dto.getUsername());
 		if (user == null || !passwordEncoder.matches(dto.getPassword(), user.getPassword())) {
 			throw new BusinessException(ErrorCode.LOGIN_FAILED);
