@@ -17,7 +17,7 @@ public class CorsConfig implements WebMvcConfigurer {
 	private final List<String> allowedOrigins;
 
 	public CorsConfig(
-			@Value("${app.cors.allowed-origins:http://localhost:5173,https://20261020.xyz}") String allowedOrigins) {
+			@Value("${app.cors.allowed-origins:http://localhost:5173,https://20261020.xyz,https://libraryapi.20261020.xyz}") String allowedOrigins) {
 		this.allowedOrigins = Arrays.stream(allowedOrigins.split(","))
 				.map(String::trim)
 				.filter(origin -> !origin.isEmpty())

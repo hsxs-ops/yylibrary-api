@@ -64,10 +64,9 @@ jobs:
 
       - name: Wait for API and verify health
         run: |
-          # TODO: 后端域名确定后，将 BACKEND_ROOT_DOMAIN 替换为真实后端域名；
-          # 也可改为从 secrets 读取（如 ${{ secrets.BACKEND_BASE_URL }}）。
+          # 后端域名为 libraryapi.20261020.xyz（已确定）
           for i in $(seq 1 12); do
-            if curl -fsS -m 5 "https://BACKEND_ROOT_DOMAIN/api/health"; then
+            if curl -fsS -m 5 "https://libraryapi.20261020.xyz/api/health"; then
               echo ""
               echo "Health check passed on attempt $i"
               exit 0

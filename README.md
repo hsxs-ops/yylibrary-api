@@ -6,7 +6,7 @@
 - 后端仓库：`API/`（本仓库，独立 Git 仓库）
 - 共享契约：根目录 `docs/PLAN-AND-CONTRACT.md`
 
-> **域名 TODO**：后端真实域名尚未确定，本文档、工作流、`.env.example` 中统一使用占位符 `BACKEND_ROOT_DOMAIN`。域名确定后请全局替换（`# TODO: 替换为真实后端域名`）。
+> **域名已确定**：后端根域名为 `https://libraryapi.20261020.xyz`。本文档、工作流、`.env.example` 与配置默认值均已统一为真实域名。
 
 ## 技术栈与版本
 
@@ -82,7 +82,7 @@ API/
 | `R2_SECRET_ACCESS_KEY` | 空 | R2 Secret Access Key |
 | `R2_BUCKET` | 空 | R2 存储桶名称 |
 | `R2_PUBLIC_BASE_URL` | 空 | R2 公开访问基础 URL（自定义域名 / r2.dev），用于拼接 `publicUrl` |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,https://20261020.xyz` | 允许跨域的前端来源，逗号分隔；**TODO**：后端域名确定后如有新增来源请补入 |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,https://20261020.xyz,https://libraryapi.20261020.xyz` | 允许跨域的前端来源，逗号分隔（含本地开发、生产前端域名与生产后端域名） |
 
 其他可选环境变量（有默认值，未列入 `.env.example`）：
 
@@ -171,8 +171,8 @@ curl http://localhost:8080/api/health
 3. 前端静态目录：`/var/www/final-exam-homework/web`，属主 `caddy:caddy`（由前端仓库部署流程写入）。
 4. 后端部署目录：`/opt/final-exam-homework/api`，存放 `app.jar`、`Dockerfile`、`docker-compose.yml` 与 `.env`。
 5. `.env` 仅保存在服务器该目录，**不进仓库、不由 CI 覆盖**（CI 只上传 `app.jar`、`Dockerfile`、`docker-compose.yml`）。
-6. DNS：`20261020.xyz`（前端）与后端根域名 `BACKEND_ROOT_DOMAIN` 指向同一台服务器 IP；Caddy 负责 HTTPS 证书与反代（前端静态资源 + `/api` → `127.0.0.1:8080`）。
-7. **域名 TODO**：`BACKEND_ROOT_DOMAIN` 待用户确定后，替换 `.github/workflows/deploy.yml`（health 校验 URL）、`keep-alive.yml` 对应的 `KEEP_ALIVE_URL` Secret、前端 Caddyfile 及 README 中所有占位符。
+6. DNS（Cloudflare 托管）：`20261020.xyz`（前端）与后端根域名 `libraryapi.20261020.xyz` 均指向服务器 IP `8.148.208.106`；Caddy 负责 HTTPS 证书与反代（前端静态资源 + `/api` → `127.0.0.1:8080`）。
+7. **域名已确定**：后端根域名为 `https://libraryapi.20261020.xyz`，`.github/workflows/deploy.yml` 健康校验 URL 与 `keep-alive.yml` 对应的 `KEEP_ALIVE_URL` Secret 均已按此配置。
 
 ## GitHub Secrets 清单
 
@@ -184,9 +184,9 @@ curl http://localhost:8080/api/health
 | `DEPLOY_PORT` | 否 | SSH 端口，缺省 `22` |
 | `DEPLOY_USER` | 是 | 部署 SSH 用户名（需在 `docker` 组） |
 | `DEPLOY_SSH_KEY_B64` | 是 | 部署私钥的 Base64 编码（`base64 -w0 deploy_key`） |
-| `KEEP_ALIVE_URL` | 是 | 探活地址，域名确定后设为 `https://BACKEND_ROOT_DOMAIN/api/health`（**TODO**） |
+| `KEEP_ALIVE_URL` | 是 | 探活地址，设为 `https://libraryapi.20261020.xyz/api/health` |
 
-> `deploy.yml` 中健康校验 URL `https://BACKEND_ROOT_DOMAIN/api/health` 为占位符（**TODO**：替换为真实后端域名，或改为从 secrets 读取）。**严禁**把 `.env` 或任何密钥写入仓库。
+> `deploy.yml` 中健康校验 URL 为 `https://libraryapi.20261020.xyz/api/health`（域名已确定）。**严禁**把 `.env` 或任何密钥写入仓库。
 
 ## 服务器 `.env` 键清单
 
@@ -196,7 +196,7 @@ curl http://localhost:8080/api/health
 - `DB_URL`（Docker 内为 `jdbc:mysql://db:3306/final_exam?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai`）
 - `TURNSTILE_SECRET_KEY`
 - `R2_ENDPOINT`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`R2_BUCKET`、`R2_PUBLIC_BASE_URL`
-- `CORS_ALLOWED_ORIGINS`（可选，默认 `http://localhost:5173,https://20261020.xyz`）
+- `CORS_ALLOWED_ORIGINS`（可选，默认 `http://localhost:5173,https://20261020.xyz,https://libraryapi.20261020.xyz`）
 
 ## 接口契约
 
@@ -244,7 +244,7 @@ curl http://localhost:8080/api/health
 
 ## 待定 / TODO 清单
 
-1. `BACKEND_ROOT_DOMAIN` 真实后端域名（所有出现处已加 TODO）。
+1. ~~后端根域名~~（已确定：`https://libraryapi.20261020.xyz`，DNS 由 Cloudflare 托管，指向服务器 `8.148.208.106`）。
 2. GitHub 远程仓库与 Actions Secrets 实际配置。
 3. `sql/schema.sql` / `sql/data.sql` 原创业务表与初始数据（≥2 表、≥1 关联、≥1 表 50+ 条，不得照搬课堂案例）。
 4. 登录 / 鉴权实现（接口、token 机制、拦截器、与前端 `/login` 联调）。

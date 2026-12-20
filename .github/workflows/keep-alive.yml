@@ -16,7 +16,7 @@ jobs:
     steps:
       - name: Ping health endpoint
         env:
-          # TODO: 后端域名确定后，将仓库 Secret KEEP_ALIVE_URL 设为 https://BACKEND_ROOT_DOMAIN/api/health
+          # KEEP_ALIVE_URL 应为 https://libraryapi.20261020.xyz/api/health
           KEEP_ALIVE_URL: ${{ secrets.KEEP_ALIVE_URL }}
         run: |
           curl -fsS -m 10 "$KEEP_ALIVE_URL" || echo "keep-alive failed"
