@@ -89,7 +89,13 @@ public enum ErrorCode {
 	LOGIN_FAILED(1020, "用户名或密码错误"),
 
 	/** Cloudflare Turnstile 人机验证未通过 */
-	TURNSTILE_FAILED(1021, "人机验证未通过，请重试");
+	TURNSTILE_FAILED(1021, "人机验证未通过，请重试"),
+
+	/** 电子书不存在或已下架 */
+	EBOOK_NOT_FOUND(1022, "电子书不存在或已下架"),
+
+	/** 电子书内容暂不可用 */
+	EBOOK_CONTENT_UNAVAILABLE(1023, "电子书内容暂不可用，请稍后再试");
 
 	private final int code;
 

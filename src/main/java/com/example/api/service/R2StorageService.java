@@ -8,9 +8,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import software.amazon.awssdk.core.ResponseBytes;
+import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 /**
  * Cloudflare R2 对象存储服务骨架。
@@ -64,6 +69,38 @@ public class R2StorageService {
 		log.info("Uploaded object to R2: bucket={}, key={}, size={}",
 				properties.getBucket(), normalizedKey, content.length);
 		return publicUrl(normalizedKey);
+	}
+
+	/**
+	 * 从 R2 下载对象内容。
+	 *
+	 * @param key 对象 key（可带或不带前导斜杠，内部会规范化）
+	 * @return 对象字节内容
+	 * @throws BusinessException 未配置 R2（code=500「对象存储未配置」）或下载失败（code=1023）时抛出
+	 */
+	public byte[] download(String key) {
+		S3Client client = s3ClientProvider.getIfAvailable();
+		if (client == null || !StringUtils.hasText(properties.getBucket())) {
+			throw new BusinessException(ErrorCode.INTERNAL_ERROR.getCode(), "对象存储未配置");
+		}
+		String normalizedKey = normalizeKey(key);
+		if (!StringUtils.hasText(normalizedKey)) {
+			throw new BusinessException(ErrorCode.EBOOK_CONTENT_UNAVAILABLE);
+		}
+		String bucket = properties.getBucket().trim();
+		try {
+			ResponseBytes<GetObjectResponse> object = client.getObjectAsBytes(
+					GetObjectRequest.builder().bucket(bucket).key(normalizedKey).build());
+			return object.asByteArray();
+		} catch (S3Exception ex) {
+			log.warn("Failed to download object from R2: bucket={}, key={}, status={}",
+					bucket, normalizedKey, ex.statusCode());
+			throw new BusinessException(ErrorCode.EBOOK_CONTENT_UNAVAILABLE);
+		} catch (SdkClientException ex) {
+			log.warn("Failed to download object from R2: bucket={}, key={}, error={}",
+					bucket, normalizedKey, ex.getClass().getSimpleName());
+			throw new BusinessException(ErrorCode.EBOOK_CONTENT_UNAVAILABLE);
+		}
 	}
 
 	/**

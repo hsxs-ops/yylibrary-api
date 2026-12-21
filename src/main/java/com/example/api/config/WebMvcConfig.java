@@ -26,6 +26,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
 						"/api/auth/login",
 						"/api/auth/register",
 						"/api/books/**",
+						"/api/ebooks/**",
 						"/api/categories");
 	}
 

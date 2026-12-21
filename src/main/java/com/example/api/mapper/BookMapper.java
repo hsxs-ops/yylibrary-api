@@ -35,7 +35,8 @@ public interface BookMapper extends BaseMapper<Book> {
 			<script>
 			SELECT b.id, b.isbn, b.title, b.author, b.publisher, b.publish_date, b.category_id,
 			       c.name AS categoryName, b.cover_url, b.price, b.location, b.summary,
-			       b.total_stock, b.available_stock, b.status, b.create_time
+			       b.total_stock, b.available_stock, b.status, b.create_time,
+			       EXISTS(SELECT 1 FROM ebook e WHERE e.book_id = b.id AND e.status = 1) AS hasEbook
 			FROM book b
 			LEFT JOIN book_category c ON c.id = b.category_id
 			<where>
@@ -61,7 +62,8 @@ public interface BookMapper extends BaseMapper<Book> {
 	@Select("""
 			SELECT b.id, b.isbn, b.title, b.author, b.publisher, b.publish_date, b.category_id,
 			       c.name AS categoryName, b.cover_url, b.price, b.location, b.summary,
-			       b.total_stock, b.available_stock, b.status, b.create_time
+			       b.total_stock, b.available_stock, b.status, b.create_time,
+			       EXISTS(SELECT 1 FROM ebook e WHERE e.book_id = b.id AND e.status = 1) AS hasEbook
 			FROM book b
 			LEFT JOIN book_category c ON c.id = b.category_id
 			WHERE b.id = #{id}

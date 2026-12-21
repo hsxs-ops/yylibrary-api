@@ -45,6 +45,9 @@ public class BookVO {
 	@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
 	private LocalDateTime createTime;
 
+	/** 是否存在上架电子书（ebook.status=1） */
+	private Boolean hasEbook;
+
 	public Long getId() {
 		return id;
 	}
@@ -171,6 +174,14 @@ public class BookVO {
 
 	public void setCreateTime(LocalDateTime createTime) {
 		this.createTime = createTime;
+	}
+
+	public Boolean getHasEbook() {
+		return hasEbook;
+	}
+
+	public void setHasEbook(Boolean hasEbook) {
+		this.hasEbook = hasEbook;
 	}
 
 }
