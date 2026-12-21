@@ -67,7 +67,33 @@ CREATE TABLE IF NOT EXISTS book (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='图书表';
 
 -- ------------------------------------------------------------
--- 4. 借阅记录表 borrow_record
+-- 4. 电子书资源表 ebook
+-- ------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS ebook (
+  id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  book_id       BIGINT UNSIGNED NOT NULL                COMMENT '关联图书 ID（book.id）',
+  ebook_code    VARCHAR(64)     NOT NULL                COMMENT '资源编码（R2 对象文件名，不含扩展名）',
+  format        VARCHAR(16)     NOT NULL DEFAULT 'EPUB' COMMENT '文件格式',
+  language      VARCHAR(16)     NOT NULL DEFAULT 'zh'   COMMENT '语言：zh / en',
+  genre         VARCHAR(64)     NULL                    COMMENT '题材分类',
+  chapter_count INT             NOT NULL DEFAULT 0      COMMENT '章节数',
+  char_count    INT             NOT NULL DEFAULT 0      COMMENT '正文字数（近似）',
+  file_size     BIGINT          NOT NULL DEFAULT 0      COMMENT '原始 EPUB 字节数',
+  content_key   VARCHAR(191)    NOT NULL                COMMENT 'R2 正文章节 JSON 对象 key',
+  epub_key      VARCHAR(191)    NOT NULL                COMMENT 'R2 原始 EPUB 对象 key',
+  source        VARCHAR(128)    NULL                    COMMENT '来源说明（如 Project Gutenberg #24264）',
+  status        TINYINT         NOT NULL DEFAULT 1      COMMENT '状态：1 可阅读 / 0 停用',
+  create_time   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  update_time   DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_ebook_book (book_id),
+  UNIQUE KEY uk_ebook_code (ebook_code),
+  CONSTRAINT fk_ebook_book FOREIGN KEY (book_id) REFERENCES book (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='电子书资源表';
+
+-- ------------------------------------------------------------
+-- 5. 借阅记录表 borrow_record
 -- ------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS borrow_record (
   id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',

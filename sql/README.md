@@ -6,13 +6,16 @@
 
 | 文件 | 作用 |
 |------|------|
-| `schema.sql` | 建表脚本：`sys_user`、`book_category`、`book`、`borrow_record` 四张表（含主键、唯一索引、普通索引、外键、字段注释） |
-| `data.sql` | 初始数据脚本：5 个账号、10 个分类、60 本图书、24 条借阅记录，末尾附带行数与一致性自检 SELECT |
+| `schema.sql` | 建表脚本：`sys_user`、`book_category`、`book`、`ebook`、`borrow_record` 五张表（含主键、唯一索引、普通索引、外键、字段注释） |
+| `data.sql` | 初始数据脚本：5 个账号、10 个分类、80 本图书（含 20 本带电子书的公版名著）、20 条电子书资源、24 条借阅记录，末尾附带行数与一致性自检 SELECT |
+| `migration-ebook.sql` | **增量迁移脚本**：在已上线的旧库上安全新增 `ebook` 表与 20 本电子书图书（`CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE`，不清空任何现有数据）。新增电子书功能时执行此脚本即可 |
 
 ## 执行顺序（必须）
 
 1. 先执行 `schema.sql` 建表（`CREATE TABLE IF NOT EXISTS`，表已存在时不会重复创建）；
-2. 再执行 `data.sql` 导入初始数据（按 `sys_user → book_category → book → borrow_record` 外键顺序插入，全部显式指定 id）。
+2. 再执行 `data.sql` 导入初始数据（按 `sys_user → book_category → book → ebook → borrow_record` 外键顺序插入，全部显式指定 id）。
+
+> **已有数据库升级（不重建）**：只需执行 `sql/migration-ebook.sql`，即可新增 `ebook` 表、20 本电子书图书与 20 条电子书资源记录，且不影响既有用户/借阅数据。
 
 > 应用启动时**不会自动执行**本目录脚本（脚本不在 classpath 中），必须手工导入。
 
@@ -30,6 +33,9 @@ docker compose exec -T db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYS
 # 或使用 root 账号 + 容器名直接导入（在服务器宿主机上执行）
 docker exec -i finalexam-db mysql -uroot -p"$MYSQL_ROOT_PASSWORD" final_exam < sql/schema.sql
 docker exec -i finalexam-db mysql -uroot -p"$MYSQL_ROOT_PASSWORD" final_exam < sql/data.sql
+
+# 已有库升级电子书功能（新增 ebook 表 + 20 本书，不清理数据）
+docker exec -i finalexam-db mysql -uroot -p"$MYSQL_ROOT_PASSWORD" final_exam < sql/migration-ebook.sql
 ```
 
 > 说明：`docker compose exec -T db ...` 中的 `$MYSQL_USER` / `$MYSQL_PASSWORD` / `$MYSQL_DATABASE` 由容器内环境变量展开；若在宿主机 shell 中直接使用 `$MYSQL_ROOT_PASSWORD`，请先确认该变量已 export，或改用交互式 `-p` 输入密码。
