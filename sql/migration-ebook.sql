@@ -60,7 +60,7 @@ INSERT IGNORE INTO book (id, isbn, title, author, publisher, publish_date, categ
 -- ------------------------------------------------------------
 -- 4. 电子书资源（20 本，id 1-20，book_id 61-80）
 -- ------------------------------------------------------------
-INSERT INTO ebook (id, book_id, ebook_code, format, language, genre, chapter_count, char_count, file_size, content_key, epub_key, source, status) VALUES
+INSERT IGNORE INTO ebook (id, book_id, ebook_code, format, language, genre, chapter_count, char_count, file_size, content_key, epub_key, source, status) VALUES
   (1, 61, 'pg24264_hong-lou-meng', 'EPUB', 'zh', '长篇小说（世情）', 48, 730698, 1151583, 'ebooks/content/pg24264_hong-lou-meng.json', 'ebooks/epub/pg24264_hong-lou-meng.epub', 'Project Gutenberg #24264', 1),
   (2, 62, 'pg23962_xi-you-ji', 'EPUB', 'zh', '长篇小说（神魔）', 99, 629797, 1147790, 'ebooks/content/pg23962_xi-you-ji.json', 'ebooks/epub/pg23962_xi-you-ji.epub', 'Project Gutenberg #23962', 1),
   (3, 63, 'pg23950_san-guo-yan-yi', 'EPUB', 'zh', '长篇小说（历史演义）', 109, 545029, 974419, 'ebooks/content/pg23950_san-guo-yan-yi.json', 'ebooks/epub/pg23950_san-guo-yan-yi.epub', 'Project Gutenberg #23950', 1),

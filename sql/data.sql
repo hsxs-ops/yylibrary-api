@@ -1,13 +1,14 @@
 -- ============================================================
 -- data.sql —— 图书馆借阅平台初始数据脚本
 -- 执行前提：先执行 schema.sql 建表，再执行本文件；详见 sql/README.md
--- 幂等性：FOREIGN_KEY_CHECKS=0 后 TRUNCATE 四张表，再按外键顺序 INSERT（显式 id）
+-- 幂等性：FOREIGN_KEY_CHECKS=0 后 TRUNCATE 五张表，再按外键顺序 INSERT（显式 id）
 -- ============================================================
 
 SET NAMES utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE borrow_record;
+TRUNCATE TABLE ebook;
 TRUNCATE TABLE book;
 TRUNCATE TABLE book_category;
 TRUNCATE TABLE sys_user;
@@ -197,12 +198,14 @@ INSERT INTO borrow_record (id, user_id, book_id, borrow_date, due_date, return_d
 -- ------------------------------------------------------------
 -- 6. 导入后自检（SELECT 仅输出校验结果，不修改数据）
 -- ------------------------------------------------------------
--- 6.1 行数校验：期望 sys_user=5、book_category=10、book=80、borrow_record=24
+-- 6.1 行数校验：期望 sys_user=5、book_category=10、book=80、ebook=20、borrow_record=24
 SELECT 'sys_user' AS table_name, COUNT(*) AS row_count FROM sys_user
 UNION ALL
 SELECT 'book_category', COUNT(*) FROM book_category
 UNION ALL
 SELECT 'book', COUNT(*) FROM book
+UNION ALL
+SELECT 'ebook', COUNT(*) FROM ebook
 UNION ALL
 SELECT 'borrow_record', COUNT(*) FROM borrow_record;
 
@@ -230,3 +233,7 @@ SELECT b.id FROM book b
 WHERE b.status = 0 AND EXISTS (SELECT 1 FROM borrow_record r WHERE r.book_id = b.id);
 -- (d) 借阅记录引用非上架图书（契约要求只引用 id 1-57 上架图书）
 SELECT r.id FROM borrow_record r JOIN book b ON b.id = r.book_id WHERE b.status <> 1;
+
+-- (e) 电子书与图书对应关系（期望 0 行：20 本电子书均对应 book id 61-80，且存储 key 非空）
+SELECT e.id FROM ebook e LEFT JOIN book b ON b.id = e.book_id
+WHERE b.id IS NULL OR e.content_key = '' OR e.epub_key = '' OR e.book_id NOT BETWEEN 61 AND 80;
